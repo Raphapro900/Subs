@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raphapro900 - Contador de Suscriptores en Tiempo Real</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-card: rgba(15, 17, 23, 0.88);
+      --border-card: rgba(255, 255, 255, 0.14);
+      --text-main: #ffffff;
+      --text-muted: #9ca3af;
+      --accent: #ff0033;
+      --gold: #fbbf24;
+      --gold-glow: rgba(251, 191, 36, 0.55);
+      --tension: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ================= PANTALLA DE CARGA ================= */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(10, 12, 18, 0.96);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .loader-bar-wrap {
+      width: 280px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .loader-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff0033, #ff6b00);
+      transition: width 0.25s ease;
+    }
+
+    .loader-checklist {
+      list-style: none;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 280px;
+    }
+
+    .loader-checklist li.done {
+      color: #4ade80;
+    }
+
+    /* ================= WIDGET PRINCIPAL ================= */
+    .widget-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .counter-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 20px 34px 20px 24px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 26px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.35s ease,
+                  box-shadow 0.35s ease;
+    }
+
+    /* Estado de tensión (x990 - x999) */
+    .counter-card.tension {
+      border-color: var(--tension);
+      box-shadow: 0 0 32px rgba(249, 115, 22, 0.45);
+      animation: pulseTension 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseTension {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.025); }
+    }
+
+    /* Estado de festejo (1000, 2000, 3000...) */
+    .counter-card.celebrating {
+      border-color: var(--gold);
+      box-shadow: 0 0 55px var(--gold-glow), 0 0 18px rgba(255, 255, 255, 0.4);
+      animation: celebrateBounce 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes celebrateBounce {
+      from { transform: scale(1.03); }
+      to { transform: scale(1.07); }
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--accent);
+      background: #1f2937;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.35s ease;
+    }
+
+    .counter-card.celebrating .avatar {
+      border-color: var(--gold);
+    }
+
+    .live-dot {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 3px solid #0f1117;
+      animation: livePulse 1.6s infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+      70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); }
+    }
+
+    .info-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .channel-name {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #f3f4f6;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .yt-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ================= ODÓMETRO DE DÍGITOS ================= */
+    .odometer {
+      display: flex;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 3.7rem;
+      font-weight: 800;
+      line-height: 1;
+      height: 1.05em;
+      overflow: hidden;
+      color: #ffffff;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .counter-card.celebrating .odometer {
+      color: var(--gold);
+      text-shadow: 0 0 24px rgba(251, 191, 36, 0.75);
+    }
+
+    .digit-slot {
+      display: inline-block;
+      height: 1.05em;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .digit-ribbon {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.65s cubic-bezier(0.2, 0.9, 0.25, 1);
+      will-change: transform;
+    }
+
+    .digit-ribbon span {
+      height: 1.05em;
+      line-height: 1.05em;
+      display: block;
+      text-align: center;
+    }
+
+    .separator {
+      display: inline-block;
+      padding: 0 2px;
+      opacity: 0.85;
+    }
+
+    /* Banner de festejo */
+    .milestone-banner {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+      color: #111827;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 4px 16px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .milestone-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* ================= CONTROLES FLOTANTES (SOLO HOVER) ================= */
+    .hover-controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .widget-wrapper:hover .hover-controls,
+    .hover-controls.pinned {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .btn {
+      background: rgba(17, 24, 39, 0.9);
+      color: #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .btn:hover {
+      background: rgba(31, 41, 55, 0.98);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .source-pill {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    /* Modal de ajustes */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 22px;
+      width: 360px;
+      max-width: 92vw;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h3 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .modal label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal input {
+      background: #1f2937;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: white;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Canvas de confeti */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5000;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla de carga inicial -->
+  <div id="loading-screen">
+    <div class="loader-ring"></div>
+    <div class="loader-title">Cargando Raphapro900 Live...</div>
+    <div class="loader-bar-wrap">
+      <div class="loader-bar" id="loader-bar"></div>
+    </div>
+    <ul class="loader-checklist">
+      <li id="chk-audio">⏳ Precargando music.mp3...</li>
+      <li id="chk-api">⏳ Conectando API en tiempo real...</li>
+      <li id="chk-avatar">⏳ Cargando imagen del canal...</li>
+    </ul>
+  </div>
+
+  <!-- Confeti -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Audio de fondo -->
+  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+
+  <!-- Widget principal -->
+  <div class="widget-wrapper">
+    <div class="counter-card" id="counter-card">
+      <div class="milestone-banner" id="milestone-banner">🎉 ¡META ALCANZADA! 🎉</div>
+
+      <div class="avatar-wrap">
+        <img
+          id="channel-avatar"
+          class="avatar"
+          src="https://unavatar.io/youtube/Raphapro900"
+          alt="Raphapro900"
+        />
+        <span class="live-dot" title="En vivo"></span>
+      </div>
+
+      <div class="info-block">
+        <div class="channel-name">
+          <span id="channel-title">Raphapro900</span>
+          <span class="yt-badge">LIVE</span>
+        </div>
+        <div class="odometer" id="odometer" aria-label="Suscriptores">0</div>
+      </div>
+    </div>
+
+    <!-- Controles visibles solo al pasar el ratón -->
+    <div class="hover-controls" id="hover-controls">
+      <span class="source-pill" id="source-badge">CONECTANDO...</span>
+      <button class="btn" id="btn-audio">🔊 Activar music.mp3</button>
+      <button class="btn" id="btn-sim-tension">🎬 Probar 989 → 1,000</button>
+      <button class="btn" id="btn-sim-plus">+1 Sub</button>
+      <button class="btn" id="btn-sim-2k">🔥 Probar 2,000</button>
+      <button class="btn" id="btn-live">📡 Volver a Vivo</button>
+      <button class="btn" id="btn-settings">⚙️ Ajustes</button>
+    </div>
+  </div>
+
+  <!-- Modal de ajustes -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h3>Configuración del Contador</h3>
+      <label>
+        ID del Canal de YouTube
+        <input type="text" id="inp-channel-id" value="UClYC4RdThCaCPs2D4U20jaw" />
+      </label>
+      <label>
+        YouTube Data API v3 Key (Opcional - Respaldo directo)
+        <input type="password" id="inp-api-key" placeholder="AIzaSy..." />
+      </label>
+      <label>
+        URL o ruta personalizada de imagen del canal (Opcional)
+        <input type="text" id="inp-avatar-url" placeholder="avatar.png o https://..." />
+      </label>
+      <label>
+        Intervalo de actualización (segundos)
+        <input type="number" id="inp-interval" min="2" max="60" value="3" />
+      </label>
+      <div class="modal-actions">
+        <button class="btn" id="btn-close-settings">Cancelar</button>
+        <button class="btn" id="btn-save-settings" style="background:#ff0033;border-color:#ff0033;">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+
+      const state = {
+        channelId: params.get('id') || localStorage.getItem('rp_channel_id') || 'UClYC4RdThCaCPs2D4U20jaw',
+        apiKey: params.get('key') || localStorage.getItem('rp_api_key') || '',
+        customAvatar: params.get('avatar') || localStorage.getItem('rp_avatar') || '',
+        intervalSec: Math.max(2, Number(params.get('interval') || localStorage.getItem('rp_interval') || 3)),
+        currentSubs: null,
+        lastCelebratedThousand: null,
+        simulationMode: false,
+        simTimer: null,
+        liveTimer: null,
+        musicMutedByFade: false,
+        fadeAnimId: null,
+        targetVolume: 0.65,
+        audioUnlocked: false
+      };
+
+      // Elementos DOM
+      const loadingScreen = document.getElementById('loading-screen');
+      const loaderBar = document.getElementById('loader-bar');
+      const chkAudio = document.getElementById('chk-audio');
+      const chkApi = document.getElementById('chk-api');
+      const chkAvatar = document.getElementById('chk-avatar');
+
+      const card = document.getElementById('counter-card');
+      const avatarEl = document.getElementById('channel-avatar');
+      const titleEl = document.getElementById('channel-title');
+      const odometerEl = document.getElementById('odometer');
+      const bannerEl = document.getElementById('milestone-banner');
+      const sourceBadge = document.getElementById('source-badge');
+      const bgMusic = document.getElementById('bg-music');
+      const btnAudio = document.getElementById('btn-audio');
+
+      // ================= AUDIO & FADE OUT EN 990 =================
+      bgMusic.volume = state.targetVolume;
+
+      function tryStartMusic() {
+        if (state.musicMutedByFade) return;
+        bgMusic.play().then(() => {
+          state.audioUnlocked = true;
+          btnAudio.textContent = '🔊 Sonido Activo';
+        }).catch(() => {
+          btnAudio.textContent = '🔇 Clic para activar music.mp3';
+        });
+      }
+
+      function fadeAudioTo(targetVol, durationMs = 2200, pauseAtZero = false) {
+        if (state.fadeAnimId) cancelAnimationFrame(state.fadeAnimId);
+        const startVol = bgMusic.volume;
+        const startTime = performance.now();
+
+        if (targetVol > 0 && bgMusic.paused) {
+          bgMusic.volume = 0;
+          bgMusic.play().catch(() => {});
+        }
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(1, elapsed / durationMs);
+          const eased = progress * (2 - progress);
+          const nextVol = startVol + (targetVol - startVol) * eased;
+          bgMusic.volume = Math.max(0, Math.min(1, nextVol));
+
+          if (progress < 1) {
+            state.fadeAnimId = requestAnimationFrame(step);
+          } else {
+            state.fadeAnimId = null;
+            if (pauseAtZero && targetVol === 0) {
+              bgMusic.pause();
+            }
+          }
+        }
+        state.fadeAnimId = requestAnimationFrame(step);
+      }
+
+      // Fanfarria sintetizada (Web Audio API) al llegar a 1000, 2000, 3000...
+      function playCelebrationFanfare() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+          const times = [0, 0.12, 0.24, 0.38, 0.56, 0.72];
+          const durations = [0.14, 0.14, 0.16, 0.22, 0.16, 0.55];
+
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + times[i]);
+
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + times[i]);
+            gain.gain.exponentialRampToValueAtTime(0.24, ctx.currentTime + times[i] + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + times[i] + durations[i]);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + times[i]);
+            osc.stop(ctx.currentTime + times[i] + durations[i] + 0.02);
+          });
+        } catch (e) {}
+      }
+
+      // ================= CONFETI =================
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const cCtx = confettiCanvas.getContext('2d');
+      let particles = [];
+      let confettiRunning = false;
+
+      function resizeCanvas() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function launchConfetti(durationMs = 5500) {
+        const colors = ['#fbbf24', '#ff0033', '#38bdf8', '#4ade80', '#f472b6', '#ffffff'];
+        for (let i = 0; i < 160; i++) {
+          particles.push({
+            x: Math.random() * confettiCanvas.width,
+            y: -20 - Math.random() * confettiCanvas.height * 0.4,
+            w: 7 + Math.random() * 7,
+            h: 10 + Math.random() * 8,
+            vx: (Math.random() - 0.5) * 5,
+            vy: 3 + Math.random() * 5,
+            rot: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 12,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+        if (!confettiRunning) {
+          confettiRunning = true;
+          requestAnimationFrame(renderConfetti);
+        }
+        setTimeout(() => {
+          particles = [];
+        }, durationMs);
+      }
+
+      function renderConfetti() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        if (particles.length === 0) {
+          confettiRunning = false;
+          return;
+        }
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          if (p.y > confettiCanvas.height + 20) {
+            p.y = -15;
+            p.x = Math.random() * confettiCanvas.width;
+          }
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate((p.rot * Math.PI) / 180);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cCtx.restore();
+        });
+        requestAnimationFrame(renderConfetti);
+      }
+
+      // ================= ODÓMETRO ANIMADO =================
+      function renderOdometer(value) {
+        const formatted = Math.max(0, Math.floor(value)).toLocaleString('en-US');
+        const chars = formatted.split('');
+
+        if (odometerEl.dataset.pattern !== chars.map(c => (/\d/.test(c) ? 'd' : c)).join('')) {
+          odometerEl.innerHTML = '';
+          odometerEl.dataset.pattern = chars.map(c => (/\d/.test(c) ? 'd' : c)).join('');
+
+          chars.forEach((ch) => {
+            if (/\d/.test(ch)) {
+              const slot = document.createElement('span');
+              slot.className = 'digit-slot';
+              const ribbon = document.createElement('span');
+              ribbon.className = 'digit-ribbon';
+              for (let d = 0; d <= 9; d++) {
+                const numSpan = document.createElement('span');
+                numSpan.textContent = d;
+                ribbon.appendChild(numSpan);
+              }
+              slot.appendChild(ribbon);
+              odometerEl.appendChild(slot);
+            } else {
+              const sep = document.createElement('span');
+              sep.className = 'separator';
+              sep.textContent = ch;
+              odometerEl.appendChild(sep);
+            }
+          });
+        }
+
+        const ribbons = odometerEl.querySelectorAll('.digit-ribbon');
+        const digits = chars.filter(c => /\d/.test(c));
+        ribbons.forEach((ribbon, idx) => {
+          const digit = Number(digits[idx] || 0);
+          ribbon.style.transform = `translateY(-${digit * 1.05}em)`;
+        });
+      }
+
+      // ================= LÓGICA DE 990 (FADE OUT) Y 1000/2000/3000+ (FESTEJO) =================
+      function updateSubscribers(newCount) {
+        if (typeof newCount !== 'number' || isNaN(newCount) || newCount < 0) return;
+        const prev = state.currentSubs;
+        state.currentSubs = Math.floor(newCount);
+        renderOdometer(state.currentSubs);
+
+        const mod1000 = state.currentSubs % 1000;
+        const currentThousand = Math.floor(state.currentSubs / 1000);
+
+        if (state.lastCelebratedThousand === null) {
+          state.lastCelebratedThousand = currentThousand;
+        }
+
+        // 1. Tramo x990 a x999 (990..999, 1990..1999, 2990..2999, etc.) -> Fade out music.mp3
+        if (mod1000 >= 990) {
+          card.classList.add('tension');
+          if (!state.musicMutedByFade) {
+            state.musicMutedByFade = true;
+            fadeAudioTo(0, 2200, true);
+          }
+        } else {
+          card.classList.remove('tension');
+        }
+
+        // 2. Cruce de múltiplo de 1000 (1000, 2000, 3000, 4000...)
+        if (prev !== null && currentThousand > state.lastCelebratedThousand && currentThousand >= 1) {
+          state.lastCelebratedThousand = currentThousand;
+          triggerMilestoneCelebration(currentThousand * 1000);
+        } else if (mod1000 < 990 && state.musicMutedByFade && !card.classList.contains('celebrating')) {
+          // Si bajó por debajo de 990 sin llegar a 1000, restaurar música
+          state.musicMutedByFade = false;
+          fadeAudioTo(state.targetVolume, 1800, false);
+        }
+      }
+
+      function triggerMilestoneCelebration(milestoneNumber) {
+        card.classList.remove('tension');
+        card.classList.add('celebrating');
+        bannerEl.textContent = `🎉 ¡${milestoneNumber.toLocaleString('en-US')} SUSCRIPTORES! 🎉`;
+        bannerEl.classList.add('show');
+
+        playCelebrationFanfare();
+        launchConfetti(6500);
+
+        setTimeout(() => {
+          card.classList.remove('celebrating');
+          bannerEl.classList.remove('show');
+          state.musicMutedByFade = false;
+          fadeAudioTo(state.targetVolume, 2500, false);
+        }, 7000);
+      }
+
+      // ================= CONEXIÓN API EN TIEMPO REAL MULTI-FUENTE =================
+      async function fetchWithTimeout(url, timeoutMs = 4500) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      }
+
+      async function fetchViaProxies(targetUrl) {
+        const candidates = [
+          targetUrl,
+          `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+        ];
+        for (const url of candidates) {
+          try {
+            return await fetchWithTimeout(url, 4000);
+          } catch (e) {}
+        }
+        throw new Error('All proxies failed for ' + targetUrl);
+      }
+
+      async function fetchChannelData() {
+        const id = state.channelId.trim();
+
+        // 1. YouTube Data API v3 oficial (si el usuario puso API Key)
+        if (state.apiKey) {
+          try {
+            const ytUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${encodeURIComponent(id)}&key=${encodeURIComponent(state.apiKey)}`;
+            const data = await fetchWithTimeout(ytUrl, 4000);
+            const item = data?.items?.[0];
+            if (item?.statistics?.subscriberCount) {
+              return {
+                subs: Number(item.statistics.subscriberCount),
+                title: item.snippet?.title || 'Raphapro900',
+                avatar: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.default?.url,
+                source: 'YOUTUBE API'
+              };
+            }
+          } catch (e) {}
+        }
+
+        // 2. SubscriberCounter.com API (solicitada por el usuario)
+        try {
+          const scLiveUrl = `https://api.subscribercounter.com/api/youtube-subscriber-count/${encodeURIComponent(id)}/live`;
+          const liveData = await fetchViaProxies(scLiveUrl);
+          const count = liveData?.subscriberCount ?? liveData?.subscribers ?? liveData?.count ?? liveData?.data?.subscriberCount;
+          if (typeof count === 'number' || (typeof count === 'string' && /^\d+$/.test(count))) {
+            // Intentar obtener también foto/nombre desde /data si aún no se cargó
+            let title = titleEl.textContent;
+            let avatar = null;
+            if (!avatarEl.dataset.loadedFromApi) {
+              try {
+                const scInfo = await fetchViaProxies(`https://api.subscribercounter.com/api/youtube-subscriber-count/${encodeURIComponent(id)}/data`);
+                title = scInfo?.name || scInfo?.title || title;
+                avatar = scInfo?.avatar || scInfo?.thumbnail || scInfo?.image || null;
+              } catch (e) {}
+            }
+            return {
+              subs: Number(count),
+              title,
+              avatar,
+              source: 'SUBSCRIBERCOUNTER'
+            };
+          }
+        } catch (e) {}
+
+        // 3. Respaldo: SocialCounts.org API
+        try {
+          const socialUrl = `https://api.socialcounts.org/youtube-live-subscriber-count/${encodeURIComponent(id)}`;
+          const sData = await fetchViaProxies(socialUrl);
+          const count = sData?.est_sub ?? sData?.API_sub ?? sData?.subscriberCount;
+          if (typeof count === 'number') {
+            return {
+              subs: Number(count),
+              title: sData?.name || 'Raphapro900',
+              avatar: sData?.avatar || sData?.pfp || null,
+              source: 'SOCIALCOUNTS'
+            };
+          }
+        } catch (e) {}
+
+        // 4. Respaldo: Mixerno API
+        try {
+          const mixUrl = `https://mixerno.space/api/youtube-channel-counter/user/${encodeURIComponent(id)}`;
+          const mData = await fetchViaProxies(mixUrl);
+          const subObj = Array.isArray(mData?.counts) ? mData.counts.find(c => c.value === 'subscribers') : null;
+          const userObj = Array.isArray(mData?.user) ? mData.user : [];
+          const nameObj = userObj.find(u => u.value === 'name');
+          const pfpObj = userObj.find(u => u.value === 'pfp');
+          if (subObj && typeof subObj.count === 'number') {
+            return {
+              subs: Number(subObj.count),
+              title: nameObj?.count || 'Raphapro900',
+              avatar: pfpObj?.count || null,
+              source: 'MIXERNO'
+            };
+          }
+        } catch (e) {}
+
+        // 5. Respaldo: Livecounts.io API
+        try {
+          const lcUrl = `https://api.livecounts.io/youtube-live-subscriber-counter/stats/${encodeURIComponent(id)}`;
+          const lData = await fetchViaProxies(lcUrl);
+          if (typeof lData?.followerCount === 'number') {
+            return {
+              subs: Number(lData.followerCount),
+              title: 'Raphapro900',
+              avatar: null,
+              source: 'LIVECOUNTS.IO'
+            };
+          }
+        } catch (e) {}
+
+        throw new Error('No se pudo obtener respuesta de las APIs');
+      }
+
+      async function syncLive() {
+        if (state.simulationMode) return;
+        try {
+          const info = await fetchChannelData();
+          sourceBadge.textContent = info.source;
+          if (info.title) titleEl.textContent = info.title;
+          if (!state.customAvatar && info.avatar && !avatarEl.dataset.loadedFromApi) {
+            avatarEl.src = info.avatar;
+            avatarEl.dataset.loadedFromApi = '1';
+          }
+          updateSubscribers(info.subs);
+          return true;
+        } catch (err) {
+          sourceBadge.textContent = 'REINTENTANDO...';
+          return false;
+        }
+      }
+
+      function startLivePolling() {
+        state.simulationMode = false;
+        if (state.simTimer) clearInterval(state.simTimer);
+        if (state.liveTimer) clearInterval(state.liveTimer);
+        syncLive();
+        state.liveTimer = setInterval(syncLive, state.intervalSec * 1000);
+      }
+
+      // ================= PANTALLA DE CARGA INICIAL =================
+      async function initApp() {
+        if (state.customAvatar) {
+          avatarEl.src = state.customAvatar;
+        }
+
+        // Paso 1: Precargar audio
+        loaderBar.style.width = '30%';
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            chkAudio.textContent = '✅ Audio music.mp3 listo';
+            chkAudio.classList.add('done');
+            resolve();
+          };
+          bgMusic.addEventListener('canplaythrough', finish, { once: true });
+          bgMusic.addEventListener('error', () => {
+            chkAudio.textContent = '⚠️ Coloca music.mp3 junto al HTML';
+            finish();
+          }, { once: true });
+          bgMusic.load();
+          setTimeout(finish, 1800);
+        });
+
+        // Paso 2: Conectar API en tiempo real
+        loaderBar.style.width = '68%';
+        const ok = await syncLive();
+        chkApi.textContent = ok ? '✅ Conectado en tiempo real' : '⚠️ Reintentando conexión en vivo...';
+        if (ok) chkApi.classList.add('done');
+
+        // Paso 3: Verificar avatar
+        loaderBar.style.width = '92%';
+        await new Promise((resolve) => {
+          if (avatarEl.complete && avatarEl.naturalWidth > 0) {
+            resolve();
+          } else {
+            avatarEl.onload = resolve;
+            avatarEl.onerror = () => {
+              avatarEl.src = 'https://unavatar.io/youtube/Raphapro900';
+              resolve();
+            };
+            setTimeout(resolve, 1500);
+          }
+        });
+        chkAvatar.textContent = '✅ Imagen del canal cargada';
+        chkAvatar.classList.add('done');
+        loaderBar.style.width = '100%';
+
+        // Ocultar pantalla de carga e iniciar ciclo en vivo
+        setTimeout(() => {
+          loadingScreen.classList.add('hidden');
+          tryStartMusic();
+          startLivePolling();
+        }, 450);
+      }
+
+      // ================= CONTROLES DE PRUEBA Y AJUSTES =================
+      document.body.addEventListener('click', () => {
+        if (!state.audioUnlocked && !state.musicMutedByFade) {
+          tryStartMusic();
+        }
+      });
+
+      btnAudio.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (bgMusic.paused) {
+          state.musicMutedByFade = false;
+          bgMusic.volume = state.targetVolume;
+          tryStartMusic();
+        } else {
+          bgMusic.pause();
+          btnAudio.textContent = '🔇 Música pausada';
+        }
+      });
+
+      // Simulación 989 -> 1000 (para probar el fade out en 990 y festejo en 1000)
+      document.getElementById('btn-sim-tension').addEventListener('click', () => {
+        state.simulationMode = true;
+        if (state.liveTimer) clearInterval(state.liveTimer);
+        if (state.simTimer) clearInterval(state.simTimer);
+
+        state.musicMutedByFade = false;
+        bgMusic.volume = state.targetVolume;
+        tryStartMusic();
+
+        state.lastCelebratedThousand = 0;
+        let simCount = 988;
+        updateSubscribers(simCount);
+        sourceBadge.textContent = 'SIMULACIÓN 1K';
+
+        state.simTimer = setInterval(() => {
+          simCount++;
+          updateSubscribers(simCount);
+          if (simCount >= 1002) {
+            clearInterval(state.simTimer);
+          }
+        }, 1200);
+      });
+
+      document.getElementById('btn-sim-plus').addEventListener('click', () => {
+        state.simulationMode = true;
+        if (state.liveTimer) clearInterval(state.liveTimer);
+        sourceBadge.textContent = 'SIMULACIÓN MANUAL';
+        const base = state.currentSubs ?? 989;
+        updateSubscribers(base + 1);
+      });
+
+      document.getElementById('btn-sim-2k').addEventListener('click', () => {
+        state.simulationMode = true;
+        if (state.liveTimer) clearInterval(state.liveTimer);
+        if (state.simTimer) clearInterval(state.simTimer);
+
+        state.musicMutedByFade = false;
+        bgMusic.volume = state.targetVolume;
+        tryStartMusic();
+
+        state.lastCelebratedThousand = 1;
+        let simCount = 1989;
+        updateSubscribers(simCount);
+        sourceBadge.textContent = 'SIMULACIÓN 2K';
+
+        state.simTimer = setInterval(() => {
+          simCount++;
+          updateSubscribers(simCount);
+          if (simCount >= 2001) {
+            clearInterval(state.simTimer);
+          }
+        }, 1100);
+      });
+
+      document.getElementById('btn-live').addEventListener('click', () => {
+        state.lastCelebratedThousand = null;
+        startLivePolling();
+      });
+
+      // Modal de configuración
+      const modal = document.getElementById('settings-modal');
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        document.getElementById('inp-channel-id').value = state.channelId;
+        document.getElementById('inp-api-key').value = state.apiKey;
+        document.getElementById('inp-avatar-url').value = state.customAvatar;
+        document.getElementById('inp-interval').value = state.intervalSec;
+        modal.classList.add('open');
+      });
+
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        modal.classList.remove('open');
+      });
+
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        state.channelId = document.getElementById('inp-channel-id').value.trim() || 'UClYC4RdThCaCPs2D4U20jaw';
+        state.apiKey = document.getElementById('inp-api-key').value.trim();
+        state.customAvatar = document.getElementById('inp-avatar-url').value.trim();
+        state.intervalSec = Math.max(2, Number(document.getElementById('inp-interval').value) || 3);
+
+        localStorage.setItem('rp_channel_id', state.channelId);
+        localStorage.setItem('rp_api_key', state.apiKey);
+        localStorage.setItem('rp_avatar', state.customAvatar);
+        localStorage.setItem('rp_interval', String(state.intervalSec));
+
+        if (state.customAvatar) {
+          avatarEl.src = state.customAvatar;
+        } else {
+          delete avatarEl.dataset.loadedFromApi;
+        }
+
+        modal.classList.remove('open');
+        state.lastCelebratedThousand = null;
+        startLivePolling();
+      });
+
+      // Arrancar
+      initApp();
+    })();
+  </script>
+</body>
+</html>
