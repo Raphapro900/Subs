@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Raphapro900 - Contador de Suscriptores en Tiempo Real</title>
+  <title>Raphapro900 - Contador y Chat en Tiempo Real</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-card: rgba(15, 17, 23, 0.88);
@@ -33,9 +33,6 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: var(--text-main);
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     /* ================= PANTALLA DE CARGA ================= */
@@ -79,7 +76,7 @@
     }
 
     .loader-bar-wrap {
-      width: 280px;
+      width: 300px;
       height: 8px;
       background: rgba(255, 255, 255, 0.1);
       border-radius: 999px;
@@ -100,20 +97,30 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      min-width: 280px;
+      min-width: 300px;
     }
 
     .loader-checklist li.done {
       color: #4ade80;
     }
 
-    /* ================= WIDGET PRINCIPAL ================= */
+    /* ================= CONTENEDOR GENERAL ================= */
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
     .widget-wrapper {
       position: relative;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding: 20px;
+      align-items: flex-start;
+      width: fit-content;
     }
 
     .counter-card {
@@ -121,7 +128,7 @@
       display: flex;
       align-items: center;
       gap: 22px;
-      padding: 20px 34px 20px 24px;
+      padding: 20px 34px 18px 24px;
       background: var(--bg-card);
       border: 2px solid var(--border-card);
       border-radius: 26px;
@@ -132,7 +139,6 @@
                   box-shadow 0.35s ease;
     }
 
-    /* Estado de tensión (x990 - x999) */
     .counter-card.tension {
       border-color: var(--tension);
       box-shadow: 0 0 32px rgba(249, 115, 22, 0.45);
@@ -144,7 +150,6 @@
       50% { transform: scale(1.025); }
     }
 
-    /* Estado de festejo (1000, 2000, 3000...) */
     .counter-card.celebrating {
       border-color: var(--gold);
       box-shadow: 0 0 55px var(--gold-glow), 0 0 18px rgba(255, 255, 255, 0.4);
@@ -244,6 +249,15 @@
       text-shadow: 0 0 24px rgba(251, 191, 36, 0.75);
     }
 
+    .subs-label {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #d1d5db;
+    }
+
     .digit-slot {
       display: inline-block;
       height: 1.05em;
@@ -271,7 +285,6 @@
       opacity: 0.85;
     }
 
-    /* Banner de festejo */
     .milestone-banner {
       position: absolute;
       top: -18px;
@@ -295,12 +308,110 @@
       transform: translateX(-50%) scale(1);
     }
 
+    /* ================= CHAT ESTILO STREAMER ================= */
+    .chat-overlay {
+      position: fixed;
+      right: 28px;
+      bottom: 28px;
+      width: 410px;
+      max-width: calc(100vw - 56px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 3000;
+    }
+
+    .chat-msg {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: rgba(14, 16, 23, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      transform-origin: right bottom;
+      animation: chatPopIn 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+    }
+
+    .chat-msg.leaving {
+      animation: chatFadeOut 0.55s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+
+    @keyframes chatPopIn {
+      0% {
+        opacity: 0;
+        transform: translateX(36px) translateY(14px) scale(0.92);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) translateY(0) scale(1);
+      }
+    }
+
+    @keyframes chatFadeOut {
+      0% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        max-height: 140px;
+        margin-bottom: 0;
+      }
+      70% {
+        opacity: 0;
+        transform: translateX(24px) scale(0.95);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(24px) scale(0.95);
+        max-height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        margin-top: -10px;
+      }
+    }
+
+    .chat-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #1f2937;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .chat-body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .chat-author {
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 3px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+      word-break: break-word;
+    }
+
+    .chat-text {
+      font-size: 0.94rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: #f9fafb;
+      word-break: break-word;
+    }
+
     /* ================= CONTROLES FLOTANTES (SOLO HOVER) ================= */
     .hover-controls {
       margin-top: 12px;
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
       gap: 6px;
       opacity: 0;
       transform: translateY(-4px);
@@ -308,15 +419,14 @@
       pointer-events: none;
     }
 
-    .widget-wrapper:hover .hover-controls,
-    .hover-controls.pinned {
+    .widget-wrapper:hover .hover-controls {
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
     }
 
     .btn {
-      background: rgba(17, 24, 39, 0.9);
+      background: rgba(17, 24, 39, 0.92);
       color: #e5e7eb;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 8px;
@@ -347,7 +457,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       display: none;
       align-items: center;
       justify-content: center;
@@ -363,7 +473,7 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 16px;
       padding: 22px;
-      width: 360px;
+      width: 380px;
       max-width: 92vw;
       display: flex;
       flex-direction: column;
@@ -399,7 +509,6 @@
       margin-top: 6px;
     }
 
-    /* Canvas de confeti */
     #confetti-canvas {
       position: fixed;
       inset: 0;
@@ -418,7 +527,8 @@
       <div class="loader-bar" id="loader-bar"></div>
     </div>
     <ul class="loader-checklist">
-      <li id="chk-audio">⏳ Precargando music.mp3...</li>
+      <li id="chk-music">⏳ Precargando music.mp3...</li>
+      <li id="chk-chat-sfx">⏳ Precargando chat.mp3...</li>
       <li id="chk-api">⏳ Conectando API en tiempo real...</li>
       <li id="chk-avatar">⏳ Cargando imagen del canal...</li>
     </ul>
@@ -427,56 +537,68 @@
   <!-- Confeti -->
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- Audio de fondo -->
+  <!-- Audios -->
   <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+  <audio id="chat-sfx" src="chat.mp3" preload="auto"></audio>
 
-  <!-- Widget principal -->
-  <div class="widget-wrapper">
-    <div class="counter-card" id="counter-card">
-      <div class="milestone-banner" id="milestone-banner">🎉 ¡META ALCANZADA! 🎉</div>
+  <div class="stage">
+    <!-- Widget Contador -->
+    <div class="widget-wrapper">
+      <div class="counter-card" id="counter-card">
+        <div class="milestone-banner" id="milestone-banner">🎉 ¡META ALCANZADA! 🎉</div>
 
-      <div class="avatar-wrap">
-        <img
-          id="channel-avatar"
-          class="avatar"
-          src="https://unavatar.io/youtube/Raphapro900"
-          alt="Raphapro900"
-        />
-        <span class="live-dot" title="En vivo"></span>
-      </div>
-
-      <div class="info-block">
-        <div class="channel-name">
-          <span id="channel-title">Raphapro900</span>
-          <span class="yt-badge">LIVE</span>
+        <div class="avatar-wrap">
+          <img
+            id="channel-avatar"
+            class="avatar"
+            src="https://unavatar.io/youtube/Raphapro900"
+            alt="Raphapro900"
+          />
+          <span class="live-dot" title="En vivo"></span>
         </div>
-        <div class="odometer" id="odometer" aria-label="Suscriptores">0</div>
-      </div>
-    </div>
 
-    <!-- Controles visibles solo al pasar el ratón -->
-    <div class="hover-controls" id="hover-controls">
-      <span class="source-pill" id="source-badge">CONECTANDO...</span>
-      <button class="btn" id="btn-audio">🔊 Activar music.mp3</button>
-      <button class="btn" id="btn-sim-tension">🎬 Probar 989 → 1,000</button>
-      <button class="btn" id="btn-sim-plus">+1 Sub</button>
-      <button class="btn" id="btn-sim-2k">🔥 Probar 2,000</button>
-      <button class="btn" id="btn-live">📡 Volver a Vivo</button>
-      <button class="btn" id="btn-settings">⚙️ Ajustes</button>
+        <div class="info-block">
+          <div class="channel-name">
+            <span id="channel-title">Raphapro900</span>
+            <span class="yt-badge">LIVE</span>
+          </div>
+          <div class="odometer" id="odometer" aria-label="Suscriptores">0</div>
+          <div class="subs-label">SUBSCRIPTORES</div>
+        </div>
+      </div>
+
+      <!-- Controles visibles solo al pasar el ratón -->
+      <div class="hover-controls" id="hover-controls">
+        <span class="source-pill" id="source-badge">CONECTANDO...</span>
+        <button class="btn" id="btn-audio">🔊 Activar music.mp3</button>
+        <button class="btn" id="btn-sim-chat">💬 Simular Chat</button>
+        <button class="btn" id="btn-sim-tension">🎬 Probar 989 → 1,000</button>
+        <button class="btn" id="btn-sim-plus">+1 Sub</button>
+        <button class="btn" id="btn-sim-2k">🔥 Probar 2,000</button>
+        <button class="btn" id="btn-live">📡 Volver a Vivo</button>
+        <button class="btn" id="btn-settings">⚙️ Ajustes</button>
+      </div>
     </div>
   </div>
+
+  <!-- Overlay de chat estilo streamer (desaparece a los 15s) -->
+  <div class="chat-overlay" id="chat-overlay"></div>
 
   <!-- Modal de ajustes -->
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
-      <h3>Configuración del Contador</h3>
+      <h3>Configuración del Contador y Chat</h3>
       <label>
         ID del Canal de YouTube
         <input type="text" id="inp-channel-id" value="UClYC4RdThCaCPs2D4U20jaw" />
       </label>
       <label>
-        YouTube Data API v3 Key (Opcional - Respaldo directo)
+        YouTube Data API v3 Key (Opcional - Subs y Live Chat)
         <input type="password" id="inp-api-key" placeholder="AIzaSy..." />
+      </label>
+      <label>
+        Live Chat ID de YouTube (Opcional - Para leer chat en vivo)
+        <input type="text" id="inp-live-chat-id" placeholder="Cg0KC..." />
       </label>
       <label>
         URL o ruta personalizada de imagen del canal (Opcional)
@@ -500,6 +622,7 @@
       const state = {
         channelId: params.get('id') || localStorage.getItem('rp_channel_id') || 'UClYC4RdThCaCPs2D4U20jaw',
         apiKey: params.get('key') || localStorage.getItem('rp_api_key') || '',
+        liveChatId: params.get('chatId') || localStorage.getItem('rp_live_chat_id') || '',
         customAvatar: params.get('avatar') || localStorage.getItem('rp_avatar') || '',
         intervalSec: Math.max(2, Number(params.get('interval') || localStorage.getItem('rp_interval') || 3)),
         currentSubs: null,
@@ -507,16 +630,48 @@
         simulationMode: false,
         simTimer: null,
         liveTimer: null,
+        chatPollTimer: null,
+        chatNextPageToken: '',
+        seenChatIds: new Set(),
+        userColorMap: new Map(),
+        colorIndex: 0,
         musicMutedByFade: false,
         fadeAnimId: null,
         targetVolume: 0.65,
         audioUnlocked: false
       };
 
+      // Paleta vibrante y bien diferenciada por usuario durante todo el directo
+      const STREAMER_COLORS = [
+        '#FF4A6E',
+        '#38BDF8',
+        '#4ADE80',
+        '#FBBF24',
+        '#C084FC',
+        '#FB923C',
+        '#2DD4BF',
+        '#F472B6',
+        '#60A5FA',
+        '#A3E635',
+        '#F87171',
+        '#818CF8'
+      ];
+
+      function getColorForUser(username) {
+        const key = (username || 'Espectador').trim().toLowerCase();
+        if (!state.userColorMap.has(key)) {
+          const color = STREAMER_COLORS[state.colorIndex % STREAMER_COLORS.length];
+          state.colorIndex++;
+          state.userColorMap.set(key, color);
+        }
+        return state.userColorMap.get(key);
+      }
+
       // Elementos DOM
       const loadingScreen = document.getElementById('loading-screen');
       const loaderBar = document.getElementById('loader-bar');
-      const chkAudio = document.getElementById('chk-audio');
+      const chkMusic = document.getElementById('chk-music');
+      const chkChatSfx = document.getElementById('chk-chat-sfx');
       const chkApi = document.getElementById('chk-api');
       const chkAvatar = document.getElementById('chk-avatar');
 
@@ -527,10 +682,13 @@
       const bannerEl = document.getElementById('milestone-banner');
       const sourceBadge = document.getElementById('source-badge');
       const bgMusic = document.getElementById('bg-music');
+      const chatSfx = document.getElementById('chat-sfx');
       const btnAudio = document.getElementById('btn-audio');
+      const chatOverlay = document.getElementById('chat-overlay');
 
       // ================= AUDIO & FADE OUT EN 990 =================
       bgMusic.volume = state.targetVolume;
+      chatSfx.volume = 0.85;
 
       function tryStartMusic() {
         if (state.musicMutedByFade) return;
@@ -540,6 +698,14 @@
         }).catch(() => {
           btnAudio.textContent = '🔇 Clic para activar music.mp3';
         });
+      }
+
+      function playChatSound() {
+        try {
+          const sfx = chatSfx.cloneNode();
+          sfx.volume = chatSfx.volume;
+          sfx.play().catch(() => {});
+        } catch (e) {}
       }
 
       function fadeAudioTo(targetVol, durationMs = 2200, pauseAtZero = false) {
@@ -571,7 +737,7 @@
         state.fadeAnimId = requestAnimationFrame(step);
       }
 
-      // Fanfarria sintetizada (Web Audio API) al llegar a 1000, 2000, 3000...
+      // Fanfarria sintetizada al llegar a 1000, 2000, 3000...
       function playCelebrationFanfare() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -698,6 +864,95 @@
         });
       }
 
+      // ================= CHAT OVERLAY (15 SEGUNDOS + COLOR FIJO + CHAT.MP3) =================
+      function pushChatMessage({ author, text, avatar }) {
+        const cleanAuthor = (author || 'Espectador').trim();
+        const cleanText = (text || '').trim();
+        if (!cleanText) return;
+
+        const userColor = getColorForUser(cleanAuthor);
+        const fallbackAvatar = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(cleanAuthor)}`;
+        const finalAvatar = avatar || fallbackAvatar;
+
+        const item = document.createElement('div');
+        item.className = 'chat-msg';
+        item.style.borderLeft = `4px solid ${userColor}`;
+
+        const img = document.createElement('img');
+        img.className = 'chat-avatar';
+        img.src = finalAvatar;
+        img.alt = cleanAuthor;
+        img.style.borderColor = userColor;
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = fallbackAvatar;
+        };
+
+        const body = document.createElement('div');
+        body.className = 'chat-body';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'chat-author';
+        nameEl.textContent = cleanAuthor;
+        nameEl.style.color = userColor;
+
+        const textEl = document.createElement('div');
+        textEl.className = 'chat-text';
+        textEl.textContent = cleanText;
+
+        body.appendChild(nameEl);
+        body.appendChild(textEl);
+        item.appendChild(img);
+        item.appendChild(body);
+        chatOverlay.appendChild(item);
+
+        // Limitar máximo de mensajes visibles en pantalla
+        while (chatOverlay.children.length > 6) {
+          const oldest = chatOverlay.firstElementChild;
+          if (oldest) oldest.remove();
+        }
+
+        // Sonido chat.mp3 al aparecer el comentario
+        playChatSound();
+
+        // Desaparecer a los 15 segundos
+        setTimeout(() => {
+          item.classList.add('leaving');
+          setTimeout(() => {
+            item.remove();
+          }, 560);
+        }, 15000);
+      }
+
+      // Polling opcional de YouTube Live Chat API si se configuran apiKey + liveChatId
+      async function pollYouTubeLiveChat() {
+        if (!state.apiKey || !state.liveChatId) return;
+        try {
+          let url = `https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${encodeURIComponent(state.liveChatId)}&part=snippet,authorDetails&key=${encodeURIComponent(state.apiKey)}`;
+          if (state.chatNextPageToken) {
+            url += `&pageToken=${encodeURIComponent(state.chatNextPageToken)}`;
+          }
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.nextPageToken) {
+            state.chatNextPageToken = data.nextPageToken;
+          }
+          const isInitialBatch = state.seenChatIds.size === 0;
+          for (const msg of (data.items || [])) {
+            if (state.seenChatIds.has(msg.id)) continue;
+            state.seenChatIds.add(msg.id);
+            if (!isInitialBatch) {
+              pushChatMessage({
+                author: msg.authorDetails?.displayName || 'Espectador',
+                text: msg.snippet?.displayMessage || '',
+                avatar: msg.authorDetails?.profileImageUrl || ''
+              });
+            }
+          }
+        } catch (e) {}
+      }
+
       // ================= LÓGICA DE 990 (FADE OUT) Y 1000/2000/3000+ (FESTEJO) =================
       function updateSubscribers(newCount) {
         if (typeof newCount !== 'number' || isNaN(newCount) || newCount < 0) return;
@@ -712,7 +967,6 @@
           state.lastCelebratedThousand = currentThousand;
         }
 
-        // 1. Tramo x990 a x999 (990..999, 1990..1999, 2990..2999, etc.) -> Fade out music.mp3
         if (mod1000 >= 990) {
           card.classList.add('tension');
           if (!state.musicMutedByFade) {
@@ -723,12 +977,10 @@
           card.classList.remove('tension');
         }
 
-        // 2. Cruce de múltiplo de 1000 (1000, 2000, 3000, 4000...)
         if (prev !== null && currentThousand > state.lastCelebratedThousand && currentThousand >= 1) {
           state.lastCelebratedThousand = currentThousand;
           triggerMilestoneCelebration(currentThousand * 1000);
         } else if (mod1000 < 990 && state.musicMutedByFade && !card.classList.contains('celebrating')) {
-          // Si bajó por debajo de 990 sin llegar a 1000, restaurar música
           state.musicMutedByFade = false;
           fadeAudioTo(state.targetVolume, 1800, false);
         }
@@ -784,7 +1036,6 @@
       async function fetchChannelData() {
         const id = state.channelId.trim();
 
-        // 1. YouTube Data API v3 oficial (si el usuario puso API Key)
         if (state.apiKey) {
           try {
             const ytUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${encodeURIComponent(id)}&key=${encodeURIComponent(state.apiKey)}`;
@@ -801,13 +1052,11 @@
           } catch (e) {}
         }
 
-        // 2. SubscriberCounter.com API (solicitada por el usuario)
         try {
           const scLiveUrl = `https://api.subscribercounter.com/api/youtube-subscriber-count/${encodeURIComponent(id)}/live`;
           const liveData = await fetchViaProxies(scLiveUrl);
           const count = liveData?.subscriberCount ?? liveData?.subscribers ?? liveData?.count ?? liveData?.data?.subscriberCount;
           if (typeof count === 'number' || (typeof count === 'string' && /^\d+$/.test(count))) {
-            // Intentar obtener también foto/nombre desde /data si aún no se cargó
             let title = titleEl.textContent;
             let avatar = null;
             if (!avatarEl.dataset.loadedFromApi) {
@@ -826,7 +1075,6 @@
           }
         } catch (e) {}
 
-        // 3. Respaldo: SocialCounts.org API
         try {
           const socialUrl = `https://api.socialcounts.org/youtube-live-subscriber-count/${encodeURIComponent(id)}`;
           const sData = await fetchViaProxies(socialUrl);
@@ -841,7 +1089,6 @@
           }
         } catch (e) {}
 
-        // 4. Respaldo: Mixerno API
         try {
           const mixUrl = `https://mixerno.space/api/youtube-channel-counter/user/${encodeURIComponent(id)}`;
           const mData = await fetchViaProxies(mixUrl);
@@ -859,7 +1106,6 @@
           }
         } catch (e) {}
 
-        // 5. Respaldo: Livecounts.io API
         try {
           const lcUrl = `https://api.livecounts.io/youtube-live-subscriber-counter/stats/${encodeURIComponent(id)}`;
           const lData = await fetchViaProxies(lcUrl);
@@ -898,44 +1144,63 @@
         state.simulationMode = false;
         if (state.simTimer) clearInterval(state.simTimer);
         if (state.liveTimer) clearInterval(state.liveTimer);
+        if (state.chatPollTimer) clearInterval(state.chatPollTimer);
+
         syncLive();
         state.liveTimer = setInterval(syncLive, state.intervalSec * 1000);
+
+        if (state.apiKey && state.liveChatId) {
+          pollYouTubeLiveChat();
+          state.chatPollTimer = setInterval(pollYouTubeLiveChat, 3500);
+        }
       }
 
       // ================= PANTALLA DE CARGA INICIAL =================
+      function preloadAudio(audioEl, labelEl, okText, warnText) {
+        return new Promise((resolve) => {
+          let settled = false;
+          const finish = (isOk) => {
+            if (settled) return;
+            settled = true;
+            labelEl.textContent = isOk ? okText : warnText;
+            if (isOk) labelEl.classList.add('done');
+            resolve();
+          };
+          audioEl.addEventListener('canplaythrough', () => finish(true), { once: true });
+          audioEl.addEventListener('loadeddata', () => finish(true), { once: true });
+          audioEl.addEventListener('error', () => finish(false), { once: true });
+          audioEl.load();
+          setTimeout(() => finish(audioEl.readyState >= 2), 1800);
+        });
+      }
+
       async function initApp() {
         if (state.customAvatar) {
           avatarEl.src = state.customAvatar;
         }
 
-        // Paso 1: Precargar audio
-        loaderBar.style.width = '30%';
-        await new Promise((resolve) => {
-          let settled = false;
-          const finish = () => {
-            if (settled) return;
-            settled = true;
-            chkAudio.textContent = '✅ Audio music.mp3 listo';
-            chkAudio.classList.add('done');
-            resolve();
-          };
-          bgMusic.addEventListener('canplaythrough', finish, { once: true });
-          bgMusic.addEventListener('error', () => {
-            chkAudio.textContent = '⚠️ Coloca music.mp3 junto al HTML';
-            finish();
-          }, { once: true });
-          bgMusic.load();
-          setTimeout(finish, 1800);
-        });
+        loaderBar.style.width = '22%';
+        await preloadAudio(
+          bgMusic,
+          chkMusic,
+          '✅ Audio music.mp3 listo',
+          '⚠️ Coloca music.mp3 junto al HTML'
+        );
 
-        // Paso 2: Conectar API en tiempo real
-        loaderBar.style.width = '68%';
+        loaderBar.style.width = '48%';
+        await preloadAudio(
+          chatSfx,
+          chkChatSfx,
+          '✅ Sonido chat.mp3 listo',
+          '⚠️ Coloca chat.mp3 junto al HTML'
+        );
+
+        loaderBar.style.width = '76%';
         const ok = await syncLive();
         chkApi.textContent = ok ? '✅ Conectado en tiempo real' : '⚠️ Reintentando conexión en vivo...';
         if (ok) chkApi.classList.add('done');
 
-        // Paso 3: Verificar avatar
-        loaderBar.style.width = '92%';
+        loaderBar.style.width = '94%';
         await new Promise((resolve) => {
           if (avatarEl.complete && avatarEl.naturalWidth > 0) {
             resolve();
@@ -952,7 +1217,6 @@
         chkAvatar.classList.add('done');
         loaderBar.style.width = '100%';
 
-        // Ocultar pantalla de carga e iniciar ciclo en vivo
         setTimeout(() => {
           loadingScreen.classList.add('hidden');
           tryStartMusic();
@@ -979,7 +1243,21 @@
         }
       });
 
-      // Simulación 989 -> 1000 (para probar el fade out en 990 y festejo en 1000)
+      const sampleChatters = [
+        { author: 'LucasGamer99', text: '¡Vamos Raphapro900, ya casi llegamos!' },
+        { author: 'SofiPlays', text: 'Ese contador se ve increíble en el directo 🔥' },
+        { author: 'MateoDev', text: '¿Falta mucho para los 1,000?' },
+        { author: 'ValeriaYT', text: 'Saludos desde el chat en vivo ❤️' },
+        { author: 'LucasGamer99', text: '¡Se viene el festejo de los 1,000!' }
+      ];
+      let sampleIdx = 0;
+
+      document.getElementById('btn-sim-chat').addEventListener('click', () => {
+        const msg = sampleChatters[sampleIdx % sampleChatters.length];
+        sampleIdx++;
+        pushChatMessage(msg);
+      });
+
       document.getElementById('btn-sim-tension').addEventListener('click', () => {
         state.simulationMode = true;
         if (state.liveTimer) clearInterval(state.liveTimer);
@@ -1039,11 +1317,11 @@
         startLivePolling();
       });
 
-      // Modal de configuración
       const modal = document.getElementById('settings-modal');
       document.getElementById('btn-settings').addEventListener('click', () => {
         document.getElementById('inp-channel-id').value = state.channelId;
         document.getElementById('inp-api-key').value = state.apiKey;
+        document.getElementById('inp-live-chat-id').value = state.liveChatId;
         document.getElementById('inp-avatar-url').value = state.customAvatar;
         document.getElementById('inp-interval').value = state.intervalSec;
         modal.classList.add('open');
@@ -1056,13 +1334,18 @@
       document.getElementById('btn-save-settings').addEventListener('click', () => {
         state.channelId = document.getElementById('inp-channel-id').value.trim() || 'UClYC4RdThCaCPs2D4U20jaw';
         state.apiKey = document.getElementById('inp-api-key').value.trim();
+        state.liveChatId = document.getElementById('inp-live-chat-id').value.trim();
         state.customAvatar = document.getElementById('inp-avatar-url').value.trim();
         state.intervalSec = Math.max(2, Number(document.getElementById('inp-interval').value) || 3);
 
         localStorage.setItem('rp_channel_id', state.channelId);
         localStorage.setItem('rp_api_key', state.apiKey);
+        localStorage.setItem('rp_live_chat_id', state.liveChatId);
         localStorage.setItem('rp_avatar', state.customAvatar);
         localStorage.setItem('rp_interval', String(state.intervalSec));
+
+        state.chatNextPageToken = '';
+        state.seenChatIds.clear();
 
         if (state.customAvatar) {
           avatarEl.src = state.customAvatar;
@@ -1075,7 +1358,6 @@
         startLivePolling();
       });
 
-      // Arrancar
       initApp();
     })();
   </script>
