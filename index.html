@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Raphapro900 - Contador y Chat en Tiempo Real</title>
+  <title>Raphapro900 - Contador y Chat en Tiempo Real (8-Bit SFX)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
@@ -128,7 +128,6 @@
                   transform 0.65s cubic-bezier(0.22, 1.2, 0.36, 1);
     }
 
-    /* Mover al centro cuando llega a 990+ o festeja meta */
     .widget-wrapper.centered {
       top: 50%;
       left: 50%;
@@ -137,7 +136,6 @@
       z-index: 4200;
     }
 
-    /* Animación shake */
     @keyframes shake {
       0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
       15% { transform: translate3d(-7px, -3px, 0) rotate(-1.2deg); }
@@ -168,7 +166,6 @@
                   background 0.35s ease;
     }
 
-    /* Estado de tensión (x990 - x999) */
     .counter-card.tension {
       --accent: #f97316;
       --accent-glow: var(--tension-glow);
@@ -177,7 +174,6 @@
       box-shadow: 0 0 42px rgba(249, 115, 22, 0.65), 0 0 16px rgba(251, 146, 60, 0.5);
     }
 
-    /* Estado de festejo / meta alcanzada (1000, 2000, 3000...) */
     .counter-card.celebrating {
       --accent: #fbbf24;
       --accent-glow: var(--gold-glow);
@@ -602,7 +598,7 @@
         <span class="source-pill" id="source-badge">CONECTANDO...</span>
         <button class="btn" id="btn-audio">🔊 Activar music.mp3</button>
         <button class="btn" id="btn-sim-chat">💬 Simular Chat</button>
-        <button class="btn" id="btn-sim-tension">🥁 Probar 989 → 1,000</button>
+        <button class="btn" id="btn-sim-tension">🕹️ Probar 989 → 1,000</button>
         <button class="btn" id="btn-sim-plus">+1 Sub</button>
         <button class="btn" id="btn-sim-2k">🔥 Probar 2,000</button>
         <button class="btn" id="btn-live">📡 Volver a Vivo</button>
@@ -678,7 +674,6 @@
         '#2DD4BF', '#F472B6', '#60A5FA', '#A3E635', '#F87171', '#818CF8'
       ];
 
-      // Paletas dinámicas según el número de suscriptores
       const NUMBER_PALETTES = [
         { accent: '#ff0033', glow: 'rgba(255, 0, 51, 0.38)', badgeText: '#ffffff' },
         { accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.42)', badgeText: '#0f172a' },
@@ -709,7 +704,6 @@
       const avatarEl = document.getElementById('channel-avatar');
       const titleEl = document.getElementById('channel-title');
       const ytBadge = document.getElementById('yt-badge');
-      const subsLabel = document.getElementById('subs-label');
       const odometerEl = document.getElementById('odometer');
       const bannerEl = document.getElementById('milestone-banner');
       const sourceBadge = document.getElementById('source-badge');
@@ -718,7 +712,7 @@
       const btnAudio = document.getElementById('btn-audio');
       const chatOverlay = document.getElementById('chat-overlay');
 
-      // ================= AUDIO, REDOBLES Y FADE OUT EN 990 =================
+      // ================= AUDIO, PITIDO 8-BIT, REDOBLES Y FADE OUT =================
       bgMusic.volume = state.targetVolume;
       chatSfx.volume = 0.85;
 
@@ -733,13 +727,38 @@
         return state.audioCtx;
       }
 
-      // Golpe individual de redoble (ruido filtrado + cuerpo grave)
+      // Pitido 8-bit escalonado por cada suscriptor en x990..x999
+      function playTensionSubBeep8Bit(subCount) {
+        try {
+          const ctx = getAudioContext();
+          const now = ctx.currentTime;
+          const stepInTen = subCount % 10; // 0 en 990, 1 en 991 ... 9 en 999
+          const baseFreq = 523.25 + stepInTen * 58.73; // Escala ascendente retro
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.setValueAtTime(baseFreq * 1.25, now + 0.045);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.setValueAtTime(0.18, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } catch (e) {}
+      }
+
       function triggerDrumHit(intensity = 0.35) {
         try {
           const ctx = getAudioContext();
           const now = ctx.currentTime;
 
-          // Ruido blanco corto para caja/redoble
           const bufferSize = Math.floor(ctx.sampleRate * 0.08);
           const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
           const output = noiseBuffer.getChannelData(0);
@@ -772,12 +791,11 @@
       function startDrumroll() {
         if (state.drumrollInterval) return;
         let tick = 0;
-        triggerDrumHit(0.28);
+        triggerDrumHit(0.26);
         state.drumrollInterval = setInterval(() => {
           tick++;
-          // Acelera ligeramente el redoble conforme avanza
-          const boost = Math.min(0.22, (tick % 12) * 0.015);
-          triggerDrumHit(0.26 + boost);
+          const boost = Math.min(0.2, (tick % 12) * 0.015);
+          triggerDrumHit(0.24 + boost);
         }, 85);
       }
 
@@ -845,11 +863,11 @@
           notes.forEach((freq, i) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = 'triangle';
+            osc.type = 'square';
             osc.frequency.setValueAtTime(freq, ctx.currentTime + times[i]);
 
             gain.gain.setValueAtTime(0.001, ctx.currentTime + times[i]);
-            gain.gain.exponentialRampToValueAtTime(0.24, ctx.currentTime + times[i] + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + times[i] + 0.03);
             gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + times[i] + durations[i]);
 
             osc.connect(gain);
@@ -935,7 +953,6 @@
           ytBadge.style.color = '#111827';
           return;
         }
-        // Cambia la paleta cada 10 suscriptores o por bloque numérico
         const stepIndex = Math.floor(count / 10) % NUMBER_PALETTES.length;
         const pal = NUMBER_PALETTES[stepIndex];
         card.style.setProperty('--accent', pal.accent);
@@ -1067,7 +1084,7 @@
         } catch (e) {}
       }
 
-      // ================= LÓGICA DE 990 (REDOBLES + CENTRO + SHAKE + FADE OUT) Y METAS =================
+      // ================= LÓGICA DE 990 (PITIDO 8-BIT + REDOBLES + CENTRO + SHAKE + FADE OUT) =================
       function updateSubscribers(newCount) {
         if (typeof newCount !== 'number' || isNaN(newCount) || newCount < 0) return;
         const prev = state.currentSubs;
@@ -1077,6 +1094,7 @@
         const mod1000 = state.currentSubs % 1000;
         const currentThousand = Math.floor(state.currentSubs / 1000);
         const isCelebrating = card.classList.contains('celebrating');
+        const gainedSub = prev !== null && state.currentSubs > prev;
 
         if (state.lastCelebratedThousand === null) {
           state.lastCelebratedThousand = currentThousand;
@@ -1085,12 +1103,15 @@
         const isTension = mod1000 >= 990 && !isCelebrating;
         applyNumberColorPalette(state.currentSubs, isTension, isCelebrating);
 
-        // 1. Tramo x990 a x999 -> Redobles + Centro + Shake + Fade out music.mp3
         if (isTension) {
           card.classList.add('tension');
           wrapper.classList.add('centered');
           card.classList.add('shake-active');
           startDrumroll();
+
+          if (gainedSub) {
+            playTensionSubBeep8Bit(state.currentSubs);
+          }
 
           if (!state.musicMutedByFade) {
             state.musicMutedByFade = true;
@@ -1105,7 +1126,6 @@
           }
         }
 
-        // 2. Cruce de múltiplo de 1000 (1000, 2000, 3000...)
         if (prev !== null && currentThousand > state.lastCelebratedThousand && currentThousand >= 1) {
           state.lastCelebratedThousand = currentThousand;
           triggerMilestoneCelebration(currentThousand * 1000);
