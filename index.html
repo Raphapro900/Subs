@@ -9,14 +9,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-card: rgba(15, 17, 23, 0.88);
-      --border-card: rgba(255, 255, 255, 0.14);
+      --bg-card: rgba(15, 17, 23, 0.9);
+      --border-card: rgba(255, 255, 255, 0.16);
       --text-main: #ffffff;
       --text-muted: #9ca3af;
       --accent: #ff0033;
+      --accent-glow: rgba(255, 0, 51, 0.35);
       --gold: #fbbf24;
-      --gold-glow: rgba(251, 191, 36, 0.55);
+      --gold-glow: rgba(251, 191, 36, 0.65);
       --tension: #f97316;
+      --tension-glow: rgba(249, 115, 22, 0.55);
     }
 
     * {
@@ -110,17 +112,44 @@
       width: 100%;
       height: 100%;
       padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
     }
 
     .widget-wrapper {
-      position: relative;
+      position: fixed;
+      top: 24px;
+      left: 24px;
+      z-index: 2000;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       width: fit-content;
+      transition: top 0.65s cubic-bezier(0.22, 1.2, 0.36, 1),
+                  left 0.65s cubic-bezier(0.22, 1.2, 0.36, 1),
+                  transform 0.65s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+
+    /* Mover al centro cuando llega a 990+ o festeja meta */
+    .widget-wrapper.centered {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1.12);
+      align-items: center;
+      z-index: 4200;
+    }
+
+    /* Animación shake */
+    @keyframes shake {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      15% { transform: translate3d(-7px, -3px, 0) rotate(-1.2deg); }
+      30% { transform: translate3d(7px, 3px, 0) rotate(1.2deg); }
+      45% { transform: translate3d(-6px, 2px, 0) rotate(-0.9deg); }
+      60% { transform: translate3d(6px, -2px, 0) rotate(0.9deg); }
+      75% { transform: translate3d(-4px, 1px, 0) rotate(-0.5deg); }
+      90% { transform: translate3d(4px, -1px, 0) rotate(0.5deg); }
+    }
+
+    .shake-active {
+      animation: shake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
     }
 
     .counter-card {
@@ -130,35 +159,31 @@
       gap: 22px;
       padding: 20px 34px 18px 24px;
       background: var(--bg-card);
-      border: 2px solid var(--border-card);
+      border: 2px solid var(--accent);
       border-radius: 26px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), 0 0 28px var(--accent-glow);
       backdrop-filter: blur(14px);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.35s ease,
-                  box-shadow 0.35s ease;
+      transition: border-color 0.35s ease,
+                  box-shadow 0.35s ease,
+                  background 0.35s ease;
     }
 
+    /* Estado de tensión (x990 - x999) */
     .counter-card.tension {
-      border-color: var(--tension);
-      box-shadow: 0 0 32px rgba(249, 115, 22, 0.45);
-      animation: pulseTension 1.2s ease-in-out infinite;
+      --accent: #f97316;
+      --accent-glow: var(--tension-glow);
+      border-color: #fb923c;
+      background: rgba(28, 15, 10, 0.94);
+      box-shadow: 0 0 42px rgba(249, 115, 22, 0.65), 0 0 16px rgba(251, 146, 60, 0.5);
     }
 
-    @keyframes pulseTension {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.025); }
-    }
-
+    /* Estado de festejo / meta alcanzada (1000, 2000, 3000...) */
     .counter-card.celebrating {
-      border-color: var(--gold);
-      box-shadow: 0 0 55px var(--gold-glow), 0 0 18px rgba(255, 255, 255, 0.4);
-      animation: celebrateBounce 0.7s ease-in-out infinite alternate;
-    }
-
-    @keyframes celebrateBounce {
-      from { transform: scale(1.03); }
-      to { transform: scale(1.07); }
+      --accent: #fbbf24;
+      --accent-glow: var(--gold-glow);
+      border-color: #fde047;
+      background: rgba(30, 22, 6, 0.95);
+      box-shadow: 0 0 65px rgba(251, 191, 36, 0.8), 0 0 24px rgba(74, 222, 128, 0.45);
     }
 
     .avatar-wrap {
@@ -179,10 +204,6 @@
       transition: border-color 0.35s ease;
     }
 
-    .counter-card.celebrating .avatar {
-      border-color: var(--gold);
-    }
-
     .live-dot {
       position: absolute;
       bottom: 4px;
@@ -190,14 +211,15 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #ef4444;
+      background: var(--accent);
       border: 3px solid #0f1117;
       animation: livePulse 1.6s infinite;
+      transition: background 0.35s ease;
     }
 
     @keyframes livePulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
-      70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+      70% { box-shadow: 0 0 0 10px rgba(255, 255, 255, 0); }
     }
 
     .info-block {
@@ -222,12 +244,13 @@
       align-items: center;
       justify-content: center;
       background: var(--accent);
-      color: white;
+      color: #111827;
       font-size: 0.65rem;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 5px;
       letter-spacing: 0.05em;
+      transition: background 0.35s ease, color 0.35s ease;
     }
 
     /* ================= ODÓMETRO DE DÍGITOS ================= */
@@ -240,13 +263,19 @@
       line-height: 1;
       height: 1.05em;
       overflow: hidden;
-      color: #ffffff;
+      color: var(--text-main);
       text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      transition: color 0.35s ease, text-shadow 0.35s ease;
+    }
+
+    .counter-card.tension .odometer {
+      color: #fdba74;
+      text-shadow: 0 0 20px rgba(249, 115, 22, 0.75);
     }
 
     .counter-card.celebrating .odometer {
-      color: var(--gold);
-      text-shadow: 0 0 24px rgba(251, 191, 36, 0.75);
+      color: #fde047;
+      text-shadow: 0 0 28px rgba(251, 191, 36, 0.9);
     }
 
     .subs-label {
@@ -255,7 +284,8 @@
       font-weight: 800;
       letter-spacing: 0.18em;
       text-transform: uppercase;
-      color: #d1d5db;
+      color: var(--accent);
+      transition: color 0.35s ease;
     }
 
     .digit-slot {
@@ -287,17 +317,17 @@
 
     .milestone-banner {
       position: absolute;
-      top: -18px;
+      top: -20px;
       left: 50%;
       transform: translateX(-50%) scale(0.8);
-      background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+      background: linear-gradient(90deg, #f59e0b, #fde047, #4ade80, #fbbf24);
       color: #111827;
       font-weight: 800;
-      font-size: 0.88rem;
-      padding: 4px 16px;
+      font-size: 0.92rem;
+      padding: 5px 18px;
       border-radius: 999px;
       white-space: nowrap;
-      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.55);
+      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.7);
       opacity: 0;
       pointer-events: none;
       transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -543,7 +573,7 @@
 
   <div class="stage">
     <!-- Widget Contador -->
-    <div class="widget-wrapper">
+    <div class="widget-wrapper" id="widget-wrapper">
       <div class="counter-card" id="counter-card">
         <div class="milestone-banner" id="milestone-banner">🎉 ¡META ALCANZADA! 🎉</div>
 
@@ -560,10 +590,10 @@
         <div class="info-block">
           <div class="channel-name">
             <span id="channel-title">Raphapro900</span>
-            <span class="yt-badge">LIVE</span>
+            <span class="yt-badge" id="yt-badge">LIVE</span>
           </div>
           <div class="odometer" id="odometer" aria-label="Suscriptores">0</div>
-          <div class="subs-label">SUBSCRIPTORES</div>
+          <div class="subs-label" id="subs-label">SUBSCRIPTORES</div>
         </div>
       </div>
 
@@ -572,7 +602,7 @@
         <span class="source-pill" id="source-badge">CONECTANDO...</span>
         <button class="btn" id="btn-audio">🔊 Activar music.mp3</button>
         <button class="btn" id="btn-sim-chat">💬 Simular Chat</button>
-        <button class="btn" id="btn-sim-tension">🎬 Probar 989 → 1,000</button>
+        <button class="btn" id="btn-sim-tension">🥁 Probar 989 → 1,000</button>
         <button class="btn" id="btn-sim-plus">+1 Sub</button>
         <button class="btn" id="btn-sim-2k">🔥 Probar 2,000</button>
         <button class="btn" id="btn-live">📡 Volver a Vivo</button>
@@ -638,23 +668,23 @@
         musicMutedByFade: false,
         fadeAnimId: null,
         targetVolume: 0.65,
-        audioUnlocked: false
+        audioUnlocked: false,
+        drumrollInterval: null,
+        audioCtx: null
       };
 
-      // Paleta vibrante y bien diferenciada por usuario durante todo el directo
       const STREAMER_COLORS = [
-        '#FF4A6E',
-        '#38BDF8',
-        '#4ADE80',
-        '#FBBF24',
-        '#C084FC',
-        '#FB923C',
-        '#2DD4BF',
-        '#F472B6',
-        '#60A5FA',
-        '#A3E635',
-        '#F87171',
-        '#818CF8'
+        '#FF4A6E', '#38BDF8', '#4ADE80', '#FBBF24', '#C084FC', '#FB923C',
+        '#2DD4BF', '#F472B6', '#60A5FA', '#A3E635', '#F87171', '#818CF8'
+      ];
+
+      // Paletas dinámicas según el número de suscriptores
+      const NUMBER_PALETTES = [
+        { accent: '#ff0033', glow: 'rgba(255, 0, 51, 0.38)', badgeText: '#ffffff' },
+        { accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.42)', badgeText: '#0f172a' },
+        { accent: '#a855f7', glow: 'rgba(168, 85, 247, 0.45)', badgeText: '#ffffff' },
+        { accent: '#22c55e', glow: 'rgba(34, 197, 94, 0.42)', badgeText: '#052e16' },
+        { accent: '#ec4899', glow: 'rgba(236, 72, 153, 0.45)', badgeText: '#ffffff' }
       ];
 
       function getColorForUser(username) {
@@ -667,7 +697,6 @@
         return state.userColorMap.get(key);
       }
 
-      // Elementos DOM
       const loadingScreen = document.getElementById('loading-screen');
       const loaderBar = document.getElementById('loader-bar');
       const chkMusic = document.getElementById('chk-music');
@@ -675,9 +704,12 @@
       const chkApi = document.getElementById('chk-api');
       const chkAvatar = document.getElementById('chk-avatar');
 
+      const wrapper = document.getElementById('widget-wrapper');
       const card = document.getElementById('counter-card');
       const avatarEl = document.getElementById('channel-avatar');
       const titleEl = document.getElementById('channel-title');
+      const ytBadge = document.getElementById('yt-badge');
+      const subsLabel = document.getElementById('subs-label');
       const odometerEl = document.getElementById('odometer');
       const bannerEl = document.getElementById('milestone-banner');
       const sourceBadge = document.getElementById('source-badge');
@@ -686,9 +718,75 @@
       const btnAudio = document.getElementById('btn-audio');
       const chatOverlay = document.getElementById('chat-overlay');
 
-      // ================= AUDIO & FADE OUT EN 990 =================
+      // ================= AUDIO, REDOBLES Y FADE OUT EN 990 =================
       bgMusic.volume = state.targetVolume;
       chatSfx.volume = 0.85;
+
+      function getAudioContext() {
+        if (!state.audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioCtx();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+        return state.audioCtx;
+      }
+
+      // Golpe individual de redoble (ruido filtrado + cuerpo grave)
+      function triggerDrumHit(intensity = 0.35) {
+        try {
+          const ctx = getAudioContext();
+          const now = ctx.currentTime;
+
+          // Ruido blanco corto para caja/redoble
+          const bufferSize = Math.floor(ctx.sampleRate * 0.08);
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+
+          const whiteNoise = ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1450, now);
+          filter.Q.setValueAtTime(1.4, now);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(intensity, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          whiteNoise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          whiteNoise.start(now);
+          whiteNoise.stop(now + 0.08);
+        } catch (e) {}
+      }
+
+      function startDrumroll() {
+        if (state.drumrollInterval) return;
+        let tick = 0;
+        triggerDrumHit(0.28);
+        state.drumrollInterval = setInterval(() => {
+          tick++;
+          // Acelera ligeramente el redoble conforme avanza
+          const boost = Math.min(0.22, (tick % 12) * 0.015);
+          triggerDrumHit(0.26 + boost);
+        }, 85);
+      }
+
+      function stopDrumroll() {
+        if (state.drumrollInterval) {
+          clearInterval(state.drumrollInterval);
+          state.drumrollInterval = null;
+        }
+      }
 
       function tryStartMusic() {
         if (state.musicMutedByFade) return;
@@ -737,11 +835,9 @@
         state.fadeAnimId = requestAnimationFrame(step);
       }
 
-      // Fanfarria sintetizada al llegar a 1000, 2000, 3000...
       function playCelebrationFanfare() {
         try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          const ctx = new AudioCtx();
+          const ctx = getAudioContext();
           const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
           const times = [0, 0.12, 0.24, 0.38, 0.56, 0.72];
           const durations = [0.14, 0.14, 0.16, 0.22, 0.16, 0.55];
@@ -825,6 +921,28 @@
         requestAnimationFrame(renderConfetti);
       }
 
+      // ================= COLORES DINÁMICOS SEGÚN EL NÚMERO =================
+      function applyNumberColorPalette(count, isTension, isCelebrating) {
+        if (isCelebrating) {
+          card.style.setProperty('--accent', '#fbbf24');
+          card.style.setProperty('--accent-glow', 'rgba(251, 191, 36, 0.75)');
+          ytBadge.style.color = '#111827';
+          return;
+        }
+        if (isTension) {
+          card.style.setProperty('--accent', '#f97316');
+          card.style.setProperty('--accent-glow', 'rgba(249, 115, 22, 0.65)');
+          ytBadge.style.color = '#111827';
+          return;
+        }
+        // Cambia la paleta cada 10 suscriptores o por bloque numérico
+        const stepIndex = Math.floor(count / 10) % NUMBER_PALETTES.length;
+        const pal = NUMBER_PALETTES[stepIndex];
+        card.style.setProperty('--accent', pal.accent);
+        card.style.setProperty('--accent-glow', pal.glow);
+        ytBadge.style.color = pal.badgeText;
+      }
+
       // ================= ODÓMETRO ANIMADO =================
       function renderOdometer(value) {
         const formatted = Math.max(0, Math.floor(value)).toLocaleString('en-US');
@@ -906,16 +1024,13 @@
         item.appendChild(body);
         chatOverlay.appendChild(item);
 
-        // Limitar máximo de mensajes visibles en pantalla
         while (chatOverlay.children.length > 6) {
           const oldest = chatOverlay.firstElementChild;
           if (oldest) oldest.remove();
         }
 
-        // Sonido chat.mp3 al aparecer el comentario
         playChatSound();
 
-        // Desaparecer a los 15 segundos
         setTimeout(() => {
           item.classList.add('leaving');
           setTimeout(() => {
@@ -924,7 +1039,6 @@
         }, 15000);
       }
 
-      // Polling opcional de YouTube Live Chat API si se configuran apiKey + liveChatId
       async function pollYouTubeLiveChat() {
         if (!state.apiKey || !state.liveChatId) return;
         try {
@@ -953,7 +1067,7 @@
         } catch (e) {}
       }
 
-      // ================= LÓGICA DE 990 (FADE OUT) Y 1000/2000/3000+ (FESTEJO) =================
+      // ================= LÓGICA DE 990 (REDOBLES + CENTRO + SHAKE + FADE OUT) Y METAS =================
       function updateSubscribers(newCount) {
         if (typeof newCount !== 'number' || isNaN(newCount) || newCount < 0) return;
         const prev = state.currentSubs;
@@ -962,34 +1076,54 @@
 
         const mod1000 = state.currentSubs % 1000;
         const currentThousand = Math.floor(state.currentSubs / 1000);
+        const isCelebrating = card.classList.contains('celebrating');
 
         if (state.lastCelebratedThousand === null) {
           state.lastCelebratedThousand = currentThousand;
         }
 
-        if (mod1000 >= 990) {
+        const isTension = mod1000 >= 990 && !isCelebrating;
+        applyNumberColorPalette(state.currentSubs, isTension, isCelebrating);
+
+        // 1. Tramo x990 a x999 -> Redobles + Centro + Shake + Fade out music.mp3
+        if (isTension) {
           card.classList.add('tension');
+          wrapper.classList.add('centered');
+          card.classList.add('shake-active');
+          startDrumroll();
+
           if (!state.musicMutedByFade) {
             state.musicMutedByFade = true;
             fadeAudioTo(0, 2200, true);
           }
         } else {
           card.classList.remove('tension');
+          stopDrumroll();
+          if (!isCelebrating) {
+            card.classList.remove('shake-active');
+            wrapper.classList.remove('centered');
+          }
         }
 
+        // 2. Cruce de múltiplo de 1000 (1000, 2000, 3000...)
         if (prev !== null && currentThousand > state.lastCelebratedThousand && currentThousand >= 1) {
           state.lastCelebratedThousand = currentThousand;
           triggerMilestoneCelebration(currentThousand * 1000);
-        } else if (mod1000 < 990 && state.musicMutedByFade && !card.classList.contains('celebrating')) {
+        } else if (mod1000 < 990 && state.musicMutedByFade && !isCelebrating) {
           state.musicMutedByFade = false;
           fadeAudioTo(state.targetVolume, 1800, false);
         }
       }
 
       function triggerMilestoneCelebration(milestoneNumber) {
+        stopDrumroll();
         card.classList.remove('tension');
         card.classList.add('celebrating');
-        bannerEl.textContent = `🎉 ¡${milestoneNumber.toLocaleString('en-US')} SUSCRIPTORES! 🎉`;
+        card.classList.add('shake-active');
+        wrapper.classList.add('centered');
+        applyNumberColorPalette(milestoneNumber, false, true);
+
+        bannerEl.textContent = `🎉 ¡${milestoneNumber.toLocaleString('en-US')} SUBSCRIPTORES! 🎉`;
         bannerEl.classList.add('show');
 
         playCelebrationFanfare();
@@ -997,7 +1131,10 @@
 
         setTimeout(() => {
           card.classList.remove('celebrating');
+          card.classList.remove('shake-active');
+          wrapper.classList.remove('centered');
           bannerEl.classList.remove('show');
+          applyNumberColorPalette(state.currentSubs || 0, false, false);
           state.musicMutedByFade = false;
           fadeAudioTo(state.targetVolume, 2500, false);
         }, 7000);
@@ -1226,6 +1363,7 @@
 
       // ================= CONTROLES DE PRUEBA Y AJUSTES =================
       document.body.addEventListener('click', () => {
+        getAudioContext();
         if (!state.audioUnlocked && !state.musicMutedByFade) {
           tryStartMusic();
         }
@@ -1233,6 +1371,7 @@
 
       btnAudio.addEventListener('click', (e) => {
         e.stopPropagation();
+        getAudioContext();
         if (bgMusic.paused) {
           state.musicMutedByFade = false;
           bgMusic.volume = state.targetVolume;
@@ -1259,6 +1398,7 @@
       });
 
       document.getElementById('btn-sim-tension').addEventListener('click', () => {
+        getAudioContext();
         state.simulationMode = true;
         if (state.liveTimer) clearInterval(state.liveTimer);
         if (state.simTimer) clearInterval(state.simTimer);
@@ -1268,7 +1408,7 @@
         tryStartMusic();
 
         state.lastCelebratedThousand = 0;
-        let simCount = 988;
+        let simCount = 989;
         updateSubscribers(simCount);
         sourceBadge.textContent = 'SIMULACIÓN 1K';
 
@@ -1278,10 +1418,11 @@
           if (simCount >= 1002) {
             clearInterval(state.simTimer);
           }
-        }, 1200);
+        }, 1250);
       });
 
       document.getElementById('btn-sim-plus').addEventListener('click', () => {
+        getAudioContext();
         state.simulationMode = true;
         if (state.liveTimer) clearInterval(state.liveTimer);
         sourceBadge.textContent = 'SIMULACIÓN MANUAL';
@@ -1290,6 +1431,7 @@
       });
 
       document.getElementById('btn-sim-2k').addEventListener('click', () => {
+        getAudioContext();
         state.simulationMode = true;
         if (state.liveTimer) clearInterval(state.liveTimer);
         if (state.simTimer) clearInterval(state.simTimer);
@@ -1309,10 +1451,13 @@
           if (simCount >= 2001) {
             clearInterval(state.simTimer);
           }
-        }, 1100);
+        }, 1150);
       });
 
       document.getElementById('btn-live').addEventListener('click', () => {
+        stopDrumroll();
+        card.classList.remove('tension', 'celebrating', 'shake-active');
+        wrapper.classList.remove('centered');
         state.lastCelebratedThousand = null;
         startLivePolling();
       });
